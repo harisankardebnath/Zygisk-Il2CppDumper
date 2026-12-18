@@ -17,19 +17,21 @@ jobs:
         run: |
           set -euo pipefail
           test -s package-selector/module.prop
+          test -s package-selector/customize.sh
           test -s package-selector/webroot/index.html
           grep -q '^id=reverse_package_selector$' package-selector/module.prop
           grep -q 'configPath=' package-selector/webroot/index.html
           grep -q 'Save selection' package-selector/webroot/index.html
 
-      - name: Package WebUI module
+      - name: Package module ZIP
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           (cd package-selector && zip -qr ../dist/reverse-package-selector-webui.zip .)
           unzip -t dist/reverse-package-selector-webui.zip
-          unzip -l dist/reverse-package-selector-webui.zip
+          unzip -Z1 dist/reverse-package-selector-webui.zip | sort
+          unzip -p dist/reverse-package-selector-webui.zip module.prop | grep -q '^id=reverse_package_selector$'
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
