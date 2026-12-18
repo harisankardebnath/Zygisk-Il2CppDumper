@@ -1,0 +1,39 @@
+name: Build Package Selector WebUI
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate module files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s package-selector/module.prop
+          test -s package-selector/webroot/index.html
+          grep -q '^id=reverse_package_selector$' package-selector/module.prop
+          grep -q 'configPath=' package-selector/webroot/index.html
+          grep -q 'Save selection' package-selector/webroot/index.html
+
+      - name: Package WebUI module
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          (cd package-selector && zip -qr ../dist/reverse-package-selector-webui.zip .)
+          unzip -t dist/reverse-package-selector-webui.zip
+          unzip -l dist/reverse-package-selector-webui.zip
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: reverse-package-selector-webui
+          path: dist/reverse-package-selector-webui.zip
+          if-no-files-found: error
