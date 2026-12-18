@@ -28,7 +28,27 @@ jobs:
           fi
           sed -i "s/com\.game\.packagename/$PACKAGE_NAME/g" module/src/main/cpp/game.h
           sed -i "s/moduleDescription = .*/moduleDescription = 'Il2CppDumper for $PACKAGE_NAME'/" module.gradle
-          ./gradlew :module:assembleRelease
+
+          # Maven Central occasionally responds with HTTP 429. Retry only
+          # transient repository/network failures; fail immediately on code errors.
+          attempt=1
+          max_attempts=5
+          while [ "$attempt" -le "$max_attempts" ]; do
+            if ./gradlew --no-daemon --max-workers=2 :module:assembleRelease > build.log 2>&1; then
+              cat build.log
+              break
+            else
+              status=$?
+              cat build.log
+              if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eqi 'HTTP 429|Too Many Requests|HTTP 5[0-9][0-9]|Read timed out|Connection reset|Could not GET|Could not HEAD' build.log; then
+                exit "$status"
+              fi
+              delay=$((attempt * 20))
+              echo "Transient dependency/network failure. Retrying in ${delay}s (attempt $((attempt + 1))/$max_attempts)..."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            fi
+          done
       - name: Verify module
         env:
           PACKAGE_NAME: ${{ github.event.inputs.package_name }}
