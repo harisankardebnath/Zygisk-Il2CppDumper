@@ -1,0 +1,81 @@
+
+name: Build Universal WebUI Module
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "diagnostics-module/**"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build WebUI Flashable ZIP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate module structure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MODULE="diagnostics-module"
+
+          required=(
+            "module.prop"
+            "customize.sh"
+            "service.sh"
+            "webroot/index.html"
+          )
+
+          for file in "${required[@]}"; do
+            if [[ ! -f "$MODULE/$file" ]]; then
+              echo "::error::Missing required file: $MODULE/$file"
+              exit 1
+            fi
+          done
+
+      - name: Prepare ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist
+
+          cd diagnostics-module
+
+          chmod 0755 customize.sh service.sh
+
+          zip -r -9 ../dist/Universal-WebUI-Module.zip . \
+            -x "*.git*" \
+            -x "*build.log"
+
+      - name: Verify flashable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="dist/Universal-WebUI-Module.zip"
+
+          test -s "$ZIP"
+          unzip -t "$ZIP"
+
+          unzip -l "$ZIP" | grep -q "module.prop"
+          unzip -l "$ZIP" | grep -q "customize.sh"
+          unzip -l "$ZIP" | grep -q "webroot/index.html"
+
+          sha256sum "$ZIP"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Universal-WebUI-Module
+          path: dist/Universal-WebUI-Module.zip
+          if-no-files-found: error
+          retention-days: 14
