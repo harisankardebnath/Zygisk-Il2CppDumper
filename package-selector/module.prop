@@ -1,0 +1,6 @@
+id=reverse_package_selector
+name=REVERSE Package Selector
+version=1.0.0
+versionCode=1
+author=REVERSE_EXE
+description=Standalone WebUI package-name settings. Saves a selected Android package name; does not attach to or modify apps.
