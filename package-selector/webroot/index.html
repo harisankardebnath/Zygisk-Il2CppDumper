@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>REVERSE Package Selector</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:rgba(20,31,52,.72);--line:rgba(130,170,230,.17);--blue:#49a7ff;--cyan:#57e2ed;--muted:#91a4c1;--text:#edf5ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 18px 36px;background:radial-gradient(ellipse at 12% 0%,rgba(31,111,190,.28),transparent 42%),radial-gradient(ellipse at 100% 35%,rgba(30,194,209,.12),transparent 38%),var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
+main{max-width:560px;margin:0 auto}.top{display:flex;align-items:center;gap:13px;margin:8px 0 26px}.logo{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#1d76c9,#2ad1df);box-shadow:0 8px 28px #168ad044;font-weight:900;color:#04111d}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--cyan);font-weight:800}.top h1{font-size:19px;margin:1px 0 0;letter-spacing:.2px}.card{background:var(--panel);border:1px solid var(--line);border-radius:25px;padding:22px;box-shadow:0 18px 60px #0007,inset 0 1px #ffffff0c;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}.title{font-size:23px;font-weight:800;letter-spacing:-.5px;margin:0 0 6px}.sub{margin:0 0 23px;color:var(--muted);font-size:13px}.label{display:block;margin:0 0 9px;color:#c4d6ee;font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}input{width:100%;height:54px;border-radius:15px;border:1px solid #6c8dbb44;background:#091321;color:#f4f8ff;padding:0 15px;font-size:15px;outline:none;transition:.2s}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #49a7ff20}input::placeholder{color:#647b9a}.hint{font-size:12px;color:var(--muted);margin:9px 1px 18px}.actions{display:flex;gap:10px}.btn{border:0;border-radius:14px;height:48px;padding:0 18px;font-weight:800;font-size:13px;cursor:pointer;transition:transform .15s,filter .15s}.btn:active{transform:scale(.98)}.primary{flex:1;color:#041321;background:linear-gradient(105deg,#55aaff,#58e1e9);box-shadow:0 8px 24px #2b9bdf30}.secondary{color:#dceaff;background:#ffffff0d;border:1px solid var(--line)}.status{display:flex;align-items:center;gap:9px;margin-top:18px;padding:12px 13px;border-radius:13px;background:#ffffff08;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#657b98}.dot.ok{background:#55e2ad;box-shadow:0 0 12px #55e2ad88}.saved{margin-top:17px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#08132180}.saved small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}.saved strong{display:block;overflow-wrap:anywhere;font-size:14px;color:#c8f5ff}.foot{text-align:center;color:#667d9d;font-size:11px;margin:18px 0 0}.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172b42;border:1px solid #5daee766;color:#eaf8ff;padding:11px 16px;border-radius:13px;font-size:12px;transition:.2s;max-width:90vw}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:380px){.card{padding:18px}.actions{flex-direction:column}.secondary{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="logo">R</div><div><div class="eyebrow">REVERSE_EXE • MODULE SETTINGS</div><h1>Package Selector</h1></div></header>
+<section class="card">
+<h2 class="title">Target package</h2>
+<p class="sub">Choose the Android package name to store in this module's settings.</p>
+<label class="label" for="pkg">Android package name</label>
+<input id="pkg" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="com.example.application" maxlength="255">
+<p class="hint">Example: com.example.app · Use letters, numbers and underscores in dot-separated segments.</p>
+<div class="actions"><button class="btn primary" id="save">Save selection</button><button class="btn secondary" id="clear">Clear</button></div>
+<div class="status"><span class="dot" id="dot"></span><span id="status">Checking saved setting…</span></div>
+<div class="saved"><small>Currently saved</small><strong id="current">Not set</strong></div>
+</section>
+<p class="foot">Standalone settings UI · No app injection or runtime modification</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const configPath="/data/adb/reverse_package_selector/package_name";
+const valid=s=>/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(s);
+function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
+function setStatus(s,ok=false){$("status").textContent=s;$("dot").className=ok?"dot ok":"dot"}
+function run(cmd){if(!window.ksu||typeof window.ksu.exec!=="function")throw new Error("KernelSU WebUI API unavailable");return window.ksu.exec(cmd)}
+function readSaved(){try{const v=String(run("cat "+configPath+" 2>/dev/null")||"").trim();$("pkg").value=v;$("current").textContent=v||"Not set";setStatus(v?"Saved setting loaded":"No package selected",!!v)}catch(e){setStatus("Open this page in a KernelSU-compatible WebUI manager");$("current").textContent="Unavailable"}}
+function shellQuote(s){return "'"+s.replace(/'/g,"'\\''")+"'"}
+$("save").addEventListener("click",()=>{const v=$("pkg").value.trim();if(!valid(v)){toast("Enter a valid package name");return}try{run("mkdir -p /data/adb/reverse_package_selector && chmod 700 /data/adb/reverse_package_selector && printf '%s\\n' "+shellQuote(v)+" > "+configPath+" && chmod 600 "+configPath);$("current").textContent=v;setStatus("Package name saved",true);toast("Selection saved")}catch(e){setStatus("Save failed: "+e.message);toast("Could not save setting")}});
+$("clear").addEventListener("click",()=>{try{run("rm -f "+configPath);$("pkg").value="";$("current").textContent="Not set";setStatus("Selection cleared");toast("Selection cleared")}catch(e){toast("Could not clear setting")}});
+readSaved();
+</script>
+</body>
+</html>
