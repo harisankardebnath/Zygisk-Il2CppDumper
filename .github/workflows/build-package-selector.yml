@@ -1,6 +1,10 @@
 name: Build Package Selector WebUI
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'package-selector/**'
+      - '.github/workflows/build-package-selector.yml'
 
 permissions:
   contents: read
